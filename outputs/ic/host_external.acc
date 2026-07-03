@@ -1,0 +1,8 @@
+# NEMO/falcON Combined acceleration file generated from config.yaml
+# Parameter units: kpc, km/s, Msun; GM values include G.
+accname=MiyamotoNagai
+accpars=0,258055.0362021768,3,0.28
+accname=Dehnen
+accpars=0,1,34407.33816029024,0.7,0
+accname=NFW
+accpars=0,18,180

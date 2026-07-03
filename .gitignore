@@ -1,0 +1,32 @@
+.venv/
+.cache/
+.mplconfig/
+external/
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+
+# Generated pipeline products. Keep selected lightweight products in the
+# repository; regenerate large snapshot streams locally.
+outputs/snapshots/*
+!outputs/snapshots/.gitkeep
+
+outputs/figures/*
+!outputs/figures/.gitkeep
+!outputs/figures/satellite_disruption_density.gif
+
+outputs/diagnostics/*
+!outputs/diagnostics/.gitkeep
+!outputs/diagnostics/satellite_diagnostics.csv
+
+outputs/orbits/*
+!outputs/orbits/.gitkeep
+!outputs/orbits/com_orbit.csv
+
+outputs/ic/*
+!outputs/ic/.gitkeep
+!outputs/ic/host_external.acc
+!outputs/ic/satellite_ic.nemo
+!outputs/ic/satellite_ic.npz
+!outputs/ic/satellite_ic.txt

@@ -1,0 +1,136 @@
+# Default configuration for a live Plummer satellite in a fixed Milky-Way-like host.
+# These numerical values are placeholders for pipeline testing, not scientific conclusions.
+
+paths:
+  orbit_dir: outputs/orbits
+  ic_dir: outputs/ic
+  sim_data_dir: outputs
+  snapshot_dir: outputs/snapshots
+  diagnostics_dir: outputs/diagnostics
+  figure_dir: outputs/figures
+
+units:
+  length: kpc
+  velocity: km/s
+  mass: Msun
+  time: Gyr
+  # 1 kpc / (1 km/s) in Gyr. AGAMA/NEMO times are converted through this factor.
+  kpc_per_kms_in_gyr: 0.9777922216807892
+  G_kpc_kms2_msun: 4.30091727003628e-6
+
+host:
+  agama_units:
+    length: 1.0
+    velocity: 1.0
+    mass: 1.0
+  components:
+    disk:
+      enabled: true
+      type: MiyamotoNagai
+      mass_msun: 6.0e10
+      scale_radius_kpc: 3.0
+      scale_height_kpc: 0.28
+    bulge:
+      enabled: true
+      type: Spheroid
+      mass_msun: 8.0e9
+      scale_radius_kpc: 0.7
+      gamma: 1.0
+      beta: 4.0
+      outer_cutoff_radius_kpc: 50.0
+    halo:
+      enabled: true
+      type: NFW
+      mass_msun: 1.0e12
+      scale_radius_kpc: 18.0
+      # Placeholder for NEMO/falcON NFW, which is parameterized by v_c,max.
+      vc_max_kms: 180.0
+
+orbit:
+  initial_phase_space:
+    x_kpc: 80.0
+    y_kpc: 0.0
+    z_kpc: 40.0
+    vx_kms: 0.0
+    vy_kms: 120.0
+    vz_kms: 40.0
+  t_start_gyr: 0.0
+  t_end_gyr: 5.0
+  dt_gyr: 0.005
+  output_csv: outputs/orbits/com_orbit.csv
+
+satellite:
+  model: plummer
+  mass_msun: 1.0e8
+  scale_radius_kpc: 1.0
+  n_particles: 10000
+  random_seed: 42
+  insertion_time_gyr: 0.0
+  ascii_output: outputs/ic/satellite_ic.txt
+  npz_output: outputs/ic/satellite_ic.npz
+  nemo_output: outputs/ic/satellite_ic.nemo
+  # TODO: replace with a two-component stars+dark-matter equilibrium dwarf model.
+
+nemo:
+  # Optional path to a NEMO startup script. Leave empty if gyrfalcON, snapprint,
+  # and any converter commands are already available on PATH.
+  nemo_start:
+  gyrfalcon_executable: gyrfalcON
+  input_snapshot: outputs/ic/satellite_ic.nemo
+  output_snapshot: outputs/snapshots/satellite.snp
+  tstop_gyr: 5.0
+  timestep_gyr: 0.005
+  output_interval_gyr: 0.05
+  softening_kpc: 0.05
+  grav: 4.30091727003628e-6
+  theta: 0.6
+  kmax: 6
+  dry_run: false
+  # Local NEMO syntax varies. Keep command templates here and edit for your build.
+  # The placeholders are filled by src/run_gyrfalcon.py.
+  gyrfalcon_command_template: >-
+    {gyrfalcon} in={input_snapshot} out={output_snapshot}
+    tstop={tstop_nemo} step={freqout_nemo} eps={softening_kpc}
+    theta={theta} kmax={kmax} {external_args}
+  external_args: >-
+    Grav={grav} accname=Combined accpars=9,0,1,10
+    accfile=outputs/ic/host_external.acc
+  external_acceleration:
+    enabled: true
+    accfile: outputs/ic/host_external.acc
+  conversion:
+    enabled: true
+    executable: tabtos
+    input_ascii: outputs/ic/satellite_ic.txt
+    output_nemo: outputs/ic/satellite_ic.nemo
+    command_template: >-
+      {executable} in={input_ascii} out={output_nemo}
+      block1=mass,pos,vel nbody={n_particles} times=0 options=comment
+
+diagnostics:
+  snapshot_inputs:
+    - path: outputs/snapshots/satellite.snp
+      format: nemo
+      times: all
+  plummer_bound_mass_scale_radius_kpc: 1.0
+  lagrange_mass_fractions: [0.01, 0.05, 0.10, 0.20, 0.50, 0.90]
+  output_csv: outputs/diagnostics/satellite_diagnostics.csv
+
+animation:
+  output_gif: outputs/figures/satellite_disruption_density.gif
+  projection: xy
+  center: com
+  width_kpc: 120.0
+  bins: 180
+  fps: 12
+  max_frames: 100
+
+isolation_test:
+  enabled: false
+  tstop_gyr: 2.0
+  # Use 3-10 internal dynamical times for a meaningful production check.
+
+convergence_hooks:
+  n_particles_factors: [1, 2]
+  timestep_factors: [1.0, 0.5]
+  softening_factors: [0.5, 1.0, 2.0]
